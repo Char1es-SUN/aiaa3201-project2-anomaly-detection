@@ -1,0 +1,35 @@
+\subsection{Template baseline results}
+\label{sec:template-results}
+With eight references, image AUROC reaches 0.6101, compared with
+0.5267 in the one-reference setting. Pixel AUROC varies by less
+than 0.009 across the four reference budgets. The two metrics can
+diverge substantially for the same category. For pipe\_fryum at
+eight references, mean pixel AUROC is 0.9629 and mean image AUROC
+is 0.5121, indicating that the pixel scores rank defect regions well
+even though the aggregated scores offer little separation between
+normal and anomalous images.
+
+\begin{table}[t]
+  \centering
+  \caption{Template baseline AUROC across the six VisA categories.
+  Entries show mean and standard deviation across three reference selections.}
+  \label{tab:template-auroc}
+  \begin{tabular}{rcc}
+    \toprule
+    References & Image AUROC & Pixel AUROC \\
+    \midrule
+    1 & $0.5267 \pm 0.0079$ & $0.7701 \pm 0.0066$ \\
+    2 & $0.5578 \pm 0.0378$ & $0.7758 \pm 0.0048$ \\
+    4 & $0.5775 \pm 0.0352$ & $0.7751 \pm 0.0032$ \\
+    8 & $0.6101 \pm 0.0034$ & $0.7787 \pm 0.0031$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+On an Apple M2 Pro CPU, mean time per image was 18.8, 19.1, 24.0,
+and 31.0 ms for one, two, four, and eight references, respectively.
+We timed 20 test images per category at run index 0 after warm-up.
+The measurement includes image decoding, resizing, template matching,
+and scoring. It excludes reference setup and writing output files.
+This implementation uses no GPU memory. A direct timing comparison
+with AnomalyDINO requires measurements on the same machine.

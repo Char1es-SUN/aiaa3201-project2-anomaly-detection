@@ -1,0 +1,61 @@
+{
+  "processor": "Apple M2 Pro",
+  "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+  "python": "3.13.0",
+  "opencv": "5.0.0",
+  "numpy": "2.5.3",
+  "scikit_learn": "1.9.1",
+  "opencv_threads": 10,
+  "short_edge_px": 448,
+  "seed": 0,
+  "test_images_per_category": 20,
+  "sampling": "first 10 sorted normal and first 10 sorted anomalous test images per class",
+  "timed": "image decoding, resize, matching, anomaly map and score; excludes reference setup and output I/O",
+  "peak_gpu_memory_mib": 0,
+  "milliseconds_by_shot": {
+    "1": {
+      "mean": 18.82370277501953,
+      "categories": {
+        "candle": 16.27449163934216,
+        "capsules": 18.475764605682343,
+        "cashew": 20.183031249325722,
+        "chewinggum": 22.520614555105567,
+        "fryum": 18.582670856267214,
+        "pipe_fryum": 16.905643744394183
+      }
+    },
+    "2": {
+      "mean": 19.112807287213702,
+      "categories": {
+        "candle": 17.669635405763984,
+        "capsules": 20.34601664636284,
+        "cashew": 19.86443334026262,
+        "chewinggum": 19.13634999655187,
+        "fryum": 19.906681240536273,
+        "pipe_fryum": 17.753727093804628
+      }
+    },
+    "4": {
+      "mean": 24.002664594445378,
+      "categories": {
+        "candle": 21.134647901635617,
+        "capsules": 26.103593746665865,
+        "cashew": 22.861370851751417,
+        "chewinggum": 22.186089609749615,
+        "fryum": 24.32433544890955,
+        "pipe_fryum": 27.4059500079602
+      }
+    },
+    "8": {
+      "mean": 30.999247555155307,
+      "categories": {
+        "candle": 30.451022903434932,
+        "capsules": 36.12145414808765,
+        "cashew": 29.140483343508095,
+        "chewinggum": 29.426079150289297,
+        "fryum": 32.79962914530188,
+        "pipe_fryum": 28.05681664030999
+      }
+    }
+  }
+}

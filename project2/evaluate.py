@@ -87,6 +87,10 @@ def evaluate(root, manifest, predictions):
                 print(f"Evaluating {category}, {shots}-shot, seed {seed}", flush=True)
                 by_run[shots, seed][category] = evaluate_run(root, output, image_ids)
 
+    return summarize_runs(by_run)
+
+
+def summarize_runs(by_run):
     results = {}
     for (shots, seed), categories in by_run.items():
         seed_results = results.setdefault(shots, {"seeds": {}})["seeds"]

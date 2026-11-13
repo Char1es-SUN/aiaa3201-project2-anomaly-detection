@@ -1,0 +1,89 @@
+% Include from the team's CVPR main file with \input{report/zhicheng}.
+% Required packages: graphicx and booktabs. Merge visa.bib into the team bibliography.
+
+\subsection{Dataset and few-shot protocol}
+\label{sec:visa-protocol}
+We use the official one-class split of VisA~\cite{zou2022spot} for
+candle, capsules, cashew, chewinggum, fryum, and pipe\_fryum.
+The test set contains 960 images, including 360 defect-free and 600
+anomalous images. Table~\ref{tab:visa-counts} gives the per-class counts.
+For each class, we sort the normal training filenames and reserve the
+first 20 images for threshold calibration. With a reference budget of
+$k \in \{1,2,4,8\}$ and run index $s \in \{0,1,2\}$, we take entries
+$sk$ through $(s+1)k-1$ from the remaining sorted list, using zero-based
+indices. We record these selections in a shared manifest. All methods
+use the same reference images and test split for each run.
+
+\begin{table}[t]
+  \centering
+  \caption{Counts in the official VisA one-class split. The training
+  count includes the 20 calibration images reserved in each category.}
+  \label{tab:visa-counts}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lrrr}
+    \toprule
+    Category & Train normal & Test normal & Test defect \\
+    \midrule
+    candle & 900 & 100 & 100 \\
+    capsules & 542 & 60 & 100 \\
+    cashew & 450 & 50 & 100 \\
+    chewinggum & 453 & 50 & 100 \\
+    fryum & 450 & 50 & 100 \\
+    pipe\_fryum & 450 & 50 & 100 \\
+    \midrule
+    Total & 3245 & 360 & 600 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.74\textwidth,height=0.64\textheight,keepaspectratio]{report/figures/template-failures.jpg}
+  \caption{Template baseline results for one reference and run index 0.
+  Each row shows the input image, the VisA annotation, and the anomaly
+  heatmap. Heatmaps share a fixed display range.}
+  \label{fig:template-failures}
+\end{figure*}
+
+\subsection{Template difference baseline}
+\label{sec:template-baseline}
+We resize the input and reference images to a 448-pixel short edge
+with aspect ratio preserved, then match each reference to the input
+dimensions when necessary. For test image $I$ and reference $R_j$, the
+per-pixel color difference is
+$D_j(p)=\frac{1}{3}\sum_{c=1}^{3}|I_c(p)-R_{j,c}(p)|$.
+We select the reference with the smallest spatial mean of $D_j$ and
+smooth its difference map with a Gaussian filter with standard
+deviation of two pixels. The image score is the mean of the largest
+1\% of the smoothed pixel scores. This baseline assumes corresponding
+pixel locations have similar appearances and uses no geometric registration.
+
+\subsection{Evaluation}
+\label{sec:visa-evaluation}
+Image AUROC is the primary metric. For pixel AUROC, we bilinearly
+resize anomaly maps to the original mask dimensions and use all
+test pixels, with an all-zero mask for each normal image. We use raw
+scores for both metrics. For each reference budget and run index, we
+compute each metric per category and average the six values with
+equal weight. We report the mean and population standard deviation
+of these averages across the three reference selections.
+For the demo, a sample is rejected if its score exceeds the 95th
+percentile of the 20 held-out normal scores for that category and
+reference selection.
+
+\input{report/template-results}
+
+\subsection{Template baseline failure cases}
+\label{sec:template-failures}
+Fig.~\ref{fig:template-failures} shows five examples from the
+one-reference run with index 0. A defect-free capsule image was
+rejected when differences in capsule position and orientation produced
+large responses. A defect-free candle image was also rejected, with
+the strongest responses along the candle boundaries. The model
+accepted two images with small annotated defects covering 0.011\%
+of the capsule image and 0.188\% of the cashew image. In these cases,
+the high-scoring regions extended across normal contours and texture,
+and the image scores remained below the calibrated thresholds. The
+last example was correctly rejected, but the heatmap responded broadly
+to capsule positions and highlights outside the annotated defect.

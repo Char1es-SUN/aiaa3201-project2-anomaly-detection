@@ -1,0 +1,620 @@
+{
+  "candle": {
+    "calibration": [
+      "candle/train/good/0000.JPG",
+      "candle/train/good/0001.JPG",
+      "candle/train/good/0002.JPG",
+      "candle/train/good/0003.JPG",
+      "candle/train/good/0004.JPG",
+      "candle/train/good/0005.JPG",
+      "candle/train/good/0006.JPG",
+      "candle/train/good/0007.JPG",
+      "candle/train/good/0008.JPG",
+      "candle/train/good/0009.JPG",
+      "candle/train/good/0010.JPG",
+      "candle/train/good/0012.JPG",
+      "candle/train/good/0014.JPG",
+      "candle/train/good/0015.JPG",
+      "candle/train/good/0017.JPG",
+      "candle/train/good/0018.JPG",
+      "candle/train/good/0019.JPG",
+      "candle/train/good/0020.JPG",
+      "candle/train/good/0021.JPG",
+      "candle/train/good/0022.JPG"
+    ],
+    "references": {
+      "1": {
+        "0": [
+          "candle/train/good/0023.JPG"
+        ],
+        "1": [
+          "candle/train/good/0025.JPG"
+        ],
+        "2": [
+          "candle/train/good/0028.JPG"
+        ]
+      },
+      "2": {
+        "0": [
+          "candle/train/good/0023.JPG",
+          "candle/train/good/0025.JPG"
+        ],
+        "1": [
+          "candle/train/good/0028.JPG",
+          "candle/train/good/0029.JPG"
+        ],
+        "2": [
+          "candle/train/good/0030.JPG",
+          "candle/train/good/0031.JPG"
+        ]
+      },
+      "4": {
+        "0": [
+          "candle/train/good/0023.JPG",
+          "candle/train/good/0025.JPG",
+          "candle/train/good/0028.JPG",
+          "candle/train/good/0029.JPG"
+        ],
+        "1": [
+          "candle/train/good/0030.JPG",
+          "candle/train/good/0031.JPG",
+          "candle/train/good/0032.JPG",
+          "candle/train/good/0033.JPG"
+        ],
+        "2": [
+          "candle/train/good/0034.JPG",
+          "candle/train/good/0035.JPG",
+          "candle/train/good/0036.JPG",
+          "candle/train/good/0037.JPG"
+        ]
+      },
+      "8": {
+        "0": [
+          "candle/train/good/0023.JPG",
+          "candle/train/good/0025.JPG",
+          "candle/train/good/0028.JPG",
+          "candle/train/good/0029.JPG",
+          "candle/train/good/0030.JPG",
+          "candle/train/good/0031.JPG",
+          "candle/train/good/0032.JPG",
+          "candle/train/good/0033.JPG"
+        ],
+        "1": [
+          "candle/train/good/0034.JPG",
+          "candle/train/good/0035.JPG",
+          "candle/train/good/0036.JPG",
+          "candle/train/good/0037.JPG",
+          "candle/train/good/0038.JPG",
+          "candle/train/good/0039.JPG",
+          "candle/train/good/0040.JPG",
+          "candle/train/good/0041.JPG"
+        ],
+        "2": [
+          "candle/train/good/0042.JPG",
+          "candle/train/good/0043.JPG",
+          "candle/train/good/0044.JPG",
+          "candle/train/good/0045.JPG",
+          "candle/train/good/0047.JPG",
+          "candle/train/good/0048.JPG",
+          "candle/train/good/0049.JPG",
+          "candle/train/good/0050.JPG"
+        ]
+      }
+    }
+  },
+  "capsules": {
+    "calibration": [
+      "capsules/train/good/000.JPG",
+      "capsules/train/good/001.JPG",
+      "capsules/train/good/002.JPG",
+      "capsules/train/good/003.JPG",
+      "capsules/train/good/004.JPG",
+      "capsules/train/good/005.JPG",
+      "capsules/train/good/006.JPG",
+      "capsules/train/good/007.JPG",
+      "capsules/train/good/008.JPG",
+      "capsules/train/good/009.JPG",
+      "capsules/train/good/010.JPG",
+      "capsules/train/good/012.JPG",
+      "capsules/train/good/014.JPG",
+      "capsules/train/good/015.JPG",
+      "capsules/train/good/017.JPG",
+      "capsules/train/good/018.JPG",
+      "capsules/train/good/019.JPG",
+      "capsules/train/good/020.JPG",
+      "capsules/train/good/021.JPG",
+      "capsules/train/good/022.JPG"
+    ],
+    "references": {
+      "1": {
+        "0": [
+          "capsules/train/good/023.JPG"
+        ],
+        "1": [
+          "capsules/train/good/025.JPG"
+        ],
+        "2": [
+          "capsules/train/good/028.JPG"
+        ]
+      },
+      "2": {
+        "0": [
+          "capsules/train/good/023.JPG",
+          "capsules/train/good/025.JPG"
+        ],
+        "1": [
+          "capsules/train/good/028.JPG",
+          "capsules/train/good/029.JPG"
+        ],
+        "2": [
+          "capsules/train/good/030.JPG",
+          "capsules/train/good/031.JPG"
+        ]
+      },
+      "4": {
+        "0": [
+          "capsules/train/good/023.JPG",
+          "capsules/train/good/025.JPG",
+          "capsules/train/good/028.JPG",
+          "capsules/train/good/029.JPG"
+        ],
+        "1": [
+          "capsules/train/good/030.JPG",
+          "capsules/train/good/031.JPG",
+          "capsules/train/good/032.JPG",
+          "capsules/train/good/033.JPG"
+        ],
+        "2": [
+          "capsules/train/good/034.JPG",
+          "capsules/train/good/035.JPG",
+          "capsules/train/good/036.JPG",
+          "capsules/train/good/037.JPG"
+        ]
+      },
+      "8": {
+        "0": [
+          "capsules/train/good/023.JPG",
+          "capsules/train/good/025.JPG",
+          "capsules/train/good/028.JPG",
+          "capsules/train/good/029.JPG",
+          "capsules/train/good/030.JPG",
+          "capsules/train/good/031.JPG",
+          "capsules/train/good/032.JPG",
+          "capsules/train/good/033.JPG"
+        ],
+        "1": [
+          "capsules/train/good/034.JPG",
+          "capsules/train/good/035.JPG",
+          "capsules/train/good/036.JPG",
+          "capsules/train/good/037.JPG",
+          "capsules/train/good/038.JPG",
+          "capsules/train/good/039.JPG",
+          "capsules/train/good/040.JPG",
+          "capsules/train/good/041.JPG"
+        ],
+        "2": [
+          "capsules/train/good/042.JPG",
+          "capsules/train/good/043.JPG",
+          "capsules/train/good/044.JPG",
+          "capsules/train/good/045.JPG",
+          "capsules/train/good/047.JPG",
+          "capsules/train/good/048.JPG",
+          "capsules/train/good/049.JPG",
+          "capsules/train/good/050.JPG"
+        ]
+      }
+    }
+  },
+  "cashew": {
+    "calibration": [
+      "cashew/train/good/000.JPG",
+      "cashew/train/good/001.JPG",
+      "cashew/train/good/002.JPG",
+      "cashew/train/good/003.JPG",
+      "cashew/train/good/004.JPG",
+      "cashew/train/good/005.JPG",
+      "cashew/train/good/007.JPG",
+      "cashew/train/good/008.JPG",
+      "cashew/train/good/009.JPG",
+      "cashew/train/good/010.JPG",
+      "cashew/train/good/011.JPG",
+      "cashew/train/good/014.JPG",
+      "cashew/train/good/015.JPG",
+      "cashew/train/good/016.JPG",
+      "cashew/train/good/017.JPG",
+      "cashew/train/good/018.JPG",
+      "cashew/train/good/019.JPG",
+      "cashew/train/good/020.JPG",
+      "cashew/train/good/021.JPG",
+      "cashew/train/good/022.JPG"
+    ],
+    "references": {
+      "1": {
+        "0": [
+          "cashew/train/good/024.JPG"
+        ],
+        "1": [
+          "cashew/train/good/025.JPG"
+        ],
+        "2": [
+          "cashew/train/good/026.JPG"
+        ]
+      },
+      "2": {
+        "0": [
+          "cashew/train/good/024.JPG",
+          "cashew/train/good/025.JPG"
+        ],
+        "1": [
+          "cashew/train/good/026.JPG",
+          "cashew/train/good/027.JPG"
+        ],
+        "2": [
+          "cashew/train/good/028.JPG",
+          "cashew/train/good/029.JPG"
+        ]
+      },
+      "4": {
+        "0": [
+          "cashew/train/good/024.JPG",
+          "cashew/train/good/025.JPG",
+          "cashew/train/good/026.JPG",
+          "cashew/train/good/027.JPG"
+        ],
+        "1": [
+          "cashew/train/good/028.JPG",
+          "cashew/train/good/029.JPG",
+          "cashew/train/good/030.JPG",
+          "cashew/train/good/031.JPG"
+        ],
+        "2": [
+          "cashew/train/good/032.JPG",
+          "cashew/train/good/033.JPG",
+          "cashew/train/good/034.JPG",
+          "cashew/train/good/035.JPG"
+        ]
+      },
+      "8": {
+        "0": [
+          "cashew/train/good/024.JPG",
+          "cashew/train/good/025.JPG",
+          "cashew/train/good/026.JPG",
+          "cashew/train/good/027.JPG",
+          "cashew/train/good/028.JPG",
+          "cashew/train/good/029.JPG",
+          "cashew/train/good/030.JPG",
+          "cashew/train/good/031.JPG"
+        ],
+        "1": [
+          "cashew/train/good/032.JPG",
+          "cashew/train/good/033.JPG",
+          "cashew/train/good/034.JPG",
+          "cashew/train/good/035.JPG",
+          "cashew/train/good/036.JPG",
+          "cashew/train/good/037.JPG",
+          "cashew/train/good/038.JPG",
+          "cashew/train/good/039.JPG"
+        ],
+        "2": [
+          "cashew/train/good/040.JPG",
+          "cashew/train/good/041.JPG",
+          "cashew/train/good/042.JPG",
+          "cashew/train/good/043.JPG",
+          "cashew/train/good/044.JPG",
+          "cashew/train/good/045.JPG",
+          "cashew/train/good/046.JPG",
+          "cashew/train/good/047.JPG"
+        ]
+      }
+    }
+  },
+  "chewinggum": {
+    "calibration": [
+      "chewinggum/train/good/000.JPG",
+      "chewinggum/train/good/001.JPG",
+      "chewinggum/train/good/002.JPG",
+      "chewinggum/train/good/003.JPG",
+      "chewinggum/train/good/004.JPG",
+      "chewinggum/train/good/005.JPG",
+      "chewinggum/train/good/007.JPG",
+      "chewinggum/train/good/008.JPG",
+      "chewinggum/train/good/009.JPG",
+      "chewinggum/train/good/010.JPG",
+      "chewinggum/train/good/011.JPG",
+      "chewinggum/train/good/014.JPG",
+      "chewinggum/train/good/015.JPG",
+      "chewinggum/train/good/016.JPG",
+      "chewinggum/train/good/017.JPG",
+      "chewinggum/train/good/018.JPG",
+      "chewinggum/train/good/019.JPG",
+      "chewinggum/train/good/020.JPG",
+      "chewinggum/train/good/021.JPG",
+      "chewinggum/train/good/022.JPG"
+    ],
+    "references": {
+      "1": {
+        "0": [
+          "chewinggum/train/good/023.JPG"
+        ],
+        "1": [
+          "chewinggum/train/good/024.JPG"
+        ],
+        "2": [
+          "chewinggum/train/good/025.JPG"
+        ]
+      },
+      "2": {
+        "0": [
+          "chewinggum/train/good/023.JPG",
+          "chewinggum/train/good/024.JPG"
+        ],
+        "1": [
+          "chewinggum/train/good/025.JPG",
+          "chewinggum/train/good/026.JPG"
+        ],
+        "2": [
+          "chewinggum/train/good/027.JPG",
+          "chewinggum/train/good/028.JPG"
+        ]
+      },
+      "4": {
+        "0": [
+          "chewinggum/train/good/023.JPG",
+          "chewinggum/train/good/024.JPG",
+          "chewinggum/train/good/025.JPG",
+          "chewinggum/train/good/026.JPG"
+        ],
+        "1": [
+          "chewinggum/train/good/027.JPG",
+          "chewinggum/train/good/028.JPG",
+          "chewinggum/train/good/029.JPG",
+          "chewinggum/train/good/030.JPG"
+        ],
+        "2": [
+          "chewinggum/train/good/031.JPG",
+          "chewinggum/train/good/032.JPG",
+          "chewinggum/train/good/033.JPG",
+          "chewinggum/train/good/034.JPG"
+        ]
+      },
+      "8": {
+        "0": [
+          "chewinggum/train/good/023.JPG",
+          "chewinggum/train/good/024.JPG",
+          "chewinggum/train/good/025.JPG",
+          "chewinggum/train/good/026.JPG",
+          "chewinggum/train/good/027.JPG",
+          "chewinggum/train/good/028.JPG",
+          "chewinggum/train/good/029.JPG",
+          "chewinggum/train/good/030.JPG"
+        ],
+        "1": [
+          "chewinggum/train/good/031.JPG",
+          "chewinggum/train/good/032.JPG",
+          "chewinggum/train/good/033.JPG",
+          "chewinggum/train/good/034.JPG",
+          "chewinggum/train/good/035.JPG",
+          "chewinggum/train/good/036.JPG",
+          "chewinggum/train/good/037.JPG",
+          "chewinggum/train/good/038.JPG"
+        ],
+        "2": [
+          "chewinggum/train/good/039.JPG",
+          "chewinggum/train/good/040.JPG",
+          "chewinggum/train/good/041.JPG",
+          "chewinggum/train/good/042.JPG",
+          "chewinggum/train/good/043.JPG",
+          "chewinggum/train/good/044.JPG",
+          "chewinggum/train/good/045.JPG",
+          "chewinggum/train/good/046.JPG"
+        ]
+      }
+    }
+  },
+  "fryum": {
+    "calibration": [
+      "fryum/train/good/000.JPG",
+      "fryum/train/good/001.JPG",
+      "fryum/train/good/002.JPG",
+      "fryum/train/good/003.JPG",
+      "fryum/train/good/004.JPG",
+      "fryum/train/good/005.JPG",
+      "fryum/train/good/007.JPG",
+      "fryum/train/good/008.JPG",
+      "fryum/train/good/009.JPG",
+      "fryum/train/good/010.JPG",
+      "fryum/train/good/011.JPG",
+      "fryum/train/good/014.JPG",
+      "fryum/train/good/015.JPG",
+      "fryum/train/good/016.JPG",
+      "fryum/train/good/017.JPG",
+      "fryum/train/good/018.JPG",
+      "fryum/train/good/019.JPG",
+      "fryum/train/good/020.JPG",
+      "fryum/train/good/021.JPG",
+      "fryum/train/good/022.JPG"
+    ],
+    "references": {
+      "1": {
+        "0": [
+          "fryum/train/good/024.JPG"
+        ],
+        "1": [
+          "fryum/train/good/025.JPG"
+        ],
+        "2": [
+          "fryum/train/good/026.JPG"
+        ]
+      },
+      "2": {
+        "0": [
+          "fryum/train/good/024.JPG",
+          "fryum/train/good/025.JPG"
+        ],
+        "1": [
+          "fryum/train/good/026.JPG",
+          "fryum/train/good/027.JPG"
+        ],
+        "2": [
+          "fryum/train/good/028.JPG",
+          "fryum/train/good/029.JPG"
+        ]
+      },
+      "4": {
+        "0": [
+          "fryum/train/good/024.JPG",
+          "fryum/train/good/025.JPG",
+          "fryum/train/good/026.JPG",
+          "fryum/train/good/027.JPG"
+        ],
+        "1": [
+          "fryum/train/good/028.JPG",
+          "fryum/train/good/029.JPG",
+          "fryum/train/good/030.JPG",
+          "fryum/train/good/031.JPG"
+        ],
+        "2": [
+          "fryum/train/good/032.JPG",
+          "fryum/train/good/033.JPG",
+          "fryum/train/good/034.JPG",
+          "fryum/train/good/035.JPG"
+        ]
+      },
+      "8": {
+        "0": [
+          "fryum/train/good/024.JPG",
+          "fryum/train/good/025.JPG",
+          "fryum/train/good/026.JPG",
+          "fryum/train/good/027.JPG",
+          "fryum/train/good/028.JPG",
+          "fryum/train/good/029.JPG",
+          "fryum/train/good/030.JPG",
+          "fryum/train/good/031.JPG"
+        ],
+        "1": [
+          "fryum/train/good/032.JPG",
+          "fryum/train/good/033.JPG",
+          "fryum/train/good/034.JPG",
+          "fryum/train/good/035.JPG",
+          "fryum/train/good/036.JPG",
+          "fryum/train/good/037.JPG",
+          "fryum/train/good/038.JPG",
+          "fryum/train/good/039.JPG"
+        ],
+        "2": [
+          "fryum/train/good/040.JPG",
+          "fryum/train/good/041.JPG",
+          "fryum/train/good/042.JPG",
+          "fryum/train/good/043.JPG",
+          "fryum/train/good/044.JPG",
+          "fryum/train/good/045.JPG",
+          "fryum/train/good/046.JPG",
+          "fryum/train/good/047.JPG"
+        ]
+      }
+    }
+  },
+  "pipe_fryum": {
+    "calibration": [
+      "pipe_fryum/train/good/000.JPG",
+      "pipe_fryum/train/good/001.JPG",
+      "pipe_fryum/train/good/002.JPG",
+      "pipe_fryum/train/good/003.JPG",
+      "pipe_fryum/train/good/004.JPG",
+      "pipe_fryum/train/good/005.JPG",
+      "pipe_fryum/train/good/007.JPG",
+      "pipe_fryum/train/good/008.JPG",
+      "pipe_fryum/train/good/009.JPG",
+      "pipe_fryum/train/good/010.JPG",
+      "pipe_fryum/train/good/011.JPG",
+      "pipe_fryum/train/good/014.JPG",
+      "pipe_fryum/train/good/015.JPG",
+      "pipe_fryum/train/good/016.JPG",
+      "pipe_fryum/train/good/017.JPG",
+      "pipe_fryum/train/good/018.JPG",
+      "pipe_fryum/train/good/019.JPG",
+      "pipe_fryum/train/good/020.JPG",
+      "pipe_fryum/train/good/021.JPG",
+      "pipe_fryum/train/good/022.JPG"
+    ],
+    "references": {
+      "1": {
+        "0": [
+          "pipe_fryum/train/good/024.JPG"
+        ],
+        "1": [
+          "pipe_fryum/train/good/025.JPG"
+        ],
+        "2": [
+          "pipe_fryum/train/good/026.JPG"
+        ]
+      },
+      "2": {
+        "0": [
+          "pipe_fryum/train/good/024.JPG",
+          "pipe_fryum/train/good/025.JPG"
+        ],
+        "1": [
+          "pipe_fryum/train/good/026.JPG",
+          "pipe_fryum/train/good/027.JPG"
+        ],
+        "2": [
+          "pipe_fryum/train/good/028.JPG",
+          "pipe_fryum/train/good/029.JPG"
+        ]
+      },
+      "4": {
+        "0": [
+          "pipe_fryum/train/good/024.JPG",
+          "pipe_fryum/train/good/025.JPG",
+          "pipe_fryum/train/good/026.JPG",
+          "pipe_fryum/train/good/027.JPG"
+        ],
+        "1": [
+          "pipe_fryum/train/good/028.JPG",
+          "pipe_fryum/train/good/029.JPG",
+          "pipe_fryum/train/good/030.JPG",
+          "pipe_fryum/train/good/031.JPG"
+        ],
+        "2": [
+          "pipe_fryum/train/good/032.JPG",
+          "pipe_fryum/train/good/033.JPG",
+          "pipe_fryum/train/good/034.JPG",
+          "pipe_fryum/train/good/035.JPG"
+        ]
+      },
+      "8": {
+        "0": [
+          "pipe_fryum/train/good/024.JPG",
+          "pipe_fryum/train/good/025.JPG",
+          "pipe_fryum/train/good/026.JPG",
+          "pipe_fryum/train/good/027.JPG",
+          "pipe_fryum/train/good/028.JPG",
+          "pipe_fryum/train/good/029.JPG",
+          "pipe_fryum/train/good/030.JPG",
+          "pipe_fryum/train/good/031.JPG"
+        ],
+        "1": [
+          "pipe_fryum/train/good/032.JPG",
+          "pipe_fryum/train/good/033.JPG",
+          "pipe_fryum/train/good/034.JPG",
+          "pipe_fryum/train/good/035.JPG",
+          "pipe_fryum/train/good/036.JPG",
+          "pipe_fryum/train/good/037.JPG",
+          "pipe_fryum/train/good/038.JPG",
+          "pipe_fryum/train/good/039.JPG"
+        ],
+        "2": [
+          "pipe_fryum/train/good/040.JPG",
+          "pipe_fryum/train/good/041.JPG",
+          "pipe_fryum/train/good/042.JPG",
+          "pipe_fryum/train/good/043.JPG",
+          "pipe_fryum/train/good/044.JPG",
+          "pipe_fryum/train/good/045.JPG",
+          "pipe_fryum/train/good/046.JPG",
+          "pipe_fryum/train/good/047.JPG"
+        ]
+      }
+    }
+  }
+}

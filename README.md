@@ -2,7 +2,7 @@
 
 AIAA 3201 · Project 2
 
-Given a few defect-free reference images per product, the system scores a test image, localizes suspected defects in a heatmap, and makes an OK/NG decision. The reference manifest, template baseline, and shared evaluator are implemented. AnomalyDINO reproduction, feature-bank compression, and the final demo are pending.
+Given a few defect-free reference images per product, the system scores a test image, localizes suspected defects in a heatmap, and makes an OK/NG decision. This repository includes the shared reference selections, template baseline, evaluator, and baseline demo. The two AnomalyDINO methods are being integrated.
 
 ## Methods
 
@@ -51,7 +51,18 @@ python -m project2.evaluate
 
 Read the results in `outputs/template/metrics.json`. The pilot covered all 160 capsules test images and produced image AUROC **0.5610** and pixel AUROC **0.7318**. These numbers describe one reference selection.
 
-To run all 72 category, shot, and seed combinations, regenerate the manifest with `python -m project2.manifest` and rerun the last two commands. To preserve the pilot results, use separate manifest and prediction paths with `--output`, `--manifest`, and `--predictions`.
+## Full baseline evaluation
+
+Use the checked-in [reference manifest](experiments/visa_references.json) for all 72 category, shot, and seed combinations. The full baseline writes about 11 GiB of floating-point maps.
+
+```sh
+python -m project2.template --manifest experiments/visa_references.json \
+  --output outputs/template-full
+python -m project2.evaluate --manifest experiments/visa_references.json \
+  --predictions outputs/template-full --output outputs/template-full/metrics.json
+```
+
+[Baseline metrics](experiments/template_metrics.json) include all category and seed results. See the [summary](experiments/template_summary.csv), [category breakdown](experiments/template_by_category.csv), and [CPU timings](experiments/template_timing.json). The [report section](report/zhicheng.tex) can be included from the team's CVPR main file with `\input{report/zhicheng}`. Merge [the VisA reference](report/visa.bib) into the team's bibliography.
 
 ## Prediction format
 
@@ -60,7 +71,32 @@ The shared evaluator accepts any method with the following outputs under its pre
 - `predictions.json` has a `scores` object mapping dataset-relative test image IDs, such as `capsules/test/bad/001.JPG`, to raw floating-point image scores. A method may also store its calibration `threshold` and efficiency measurements in this file.
 - `maps/test/bad/001.JPG.npy` contains the raw 2D float anomaly map for the same image. The evaluator resizes a map to the mask or image dimensions with bilinear interpolation when needed. Export model-specific smoothing before saving the map.
 
-For AnomalyDINO, pass the exact `references[shot][seed]` list under each category in `outputs/references.json` to the reference loader. The manifest reserves the calibration images first, then follows upstream's deterministic contiguous slices. Export the model's image scores and pixel maps using the paths above. Then run `python -m project2.evaluate --predictions outputs/anomalydino --output outputs/anomalydino/metrics.json`.
+For AnomalyDINO, pass the exact `references[shot][seed]` list under each category in `experiments/visa_references.json` to the reference loader. The manifest reserves the calibration images first, then follows upstream's deterministic contiguous slices. Export each method to a separate prediction directory, then evaluate and compare all three methods.
+
+```sh
+python -m project2.evaluate --manifest experiments/visa_references.json \
+  --predictions outputs/anomalydino --output outputs/anomalydino/metrics.json
+python -m project2.evaluate --manifest experiments/visa_references.json \
+  --predictions outputs/compressed --output outputs/compressed/metrics.json
+python -m project2.compare \
+  --method Template experiments/template_metrics.json \
+  --method AnomalyDINO outputs/anomalydino/metrics.json \
+  --method Compressed outputs/compressed/metrics.json \
+  --output outputs/comparison.csv
+```
+
+The comparison command checks category, shot, and seed coverage. The inference runs must all use the same reference manifest.
+
+## Demo
+
+The template demo accepts a new input image for a known product category. It displays the input, a heatmap overlay, the score, and the calibrated decision.
+
+```sh
+python -m project2.demo --category capsules \
+  --template-image data/VisA_pytorch/1cls/capsules/test/bad/092.JPG
+```
+
+For a recorded presentation, use `--images` with dataset-relative image IDs and `--video outputs/demo/demo.mp4`. The renderer can also read AnomalyDINO exports with `--predictions`, `--method`, and a fixed `--heatmap-max` for that model's score range. Each prediction run must provide its calibration threshold in `predictions.json`.
 
 ## Team plan
 
