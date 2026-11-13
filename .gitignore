@@ -1,0 +1,22 @@
+# Python and editor files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+.env
+.env.*
+
+# Local datasets, model weights, and experiment outputs
+/data/
+/checkpoints/
+/cache/
+/outputs/
+/results_*/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.zip
