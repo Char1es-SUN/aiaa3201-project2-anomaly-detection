@@ -127,7 +127,6 @@ python -m project2.evaluate --manifest outputs/pilot.json \
   --predictions outputs/anomalydino --output outputs/anomalydino/metrics.json
 ```
 
-For capsules, 1-shot, seed 0 this gives image AUROC **0.9800** and pixel AUROC **0.9357**, against 0.5552 and 0.7121 for the template baseline. The run stores the reference list, the 20 calibration scores, the 95th percentile threshold, the memory-bank time, the mean inference time, and the peak GPU memory in `predictions.json`. On a GeForce MX450 the bank holds 6630 vectors for 1-shot, builds in 2.3 s, and scores one image in about 226 ms.
 
 ### Full evaluation
 
