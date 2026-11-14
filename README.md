@@ -64,6 +64,108 @@ python -m project2.evaluate --manifest experiments/visa_references.json \
 
 [Baseline metrics](experiments/template_metrics.json) include all category and seed results. See the [summary](experiments/template_summary.csv), [category breakdown](experiments/template_by_category.csv), and [CPU timings](experiments/template_timing.json). The [report section](report/zhicheng.tex) can be included from the team's CVPR main file with `\input{report/zhicheng}`. Merge [the VisA reference](report/visa.bib) into the team's bibliography.
 
+## AnomalyDINO
+
+[AnomalyDINO](https://github.com/dammsi/AnomalyDINO) is reproduced from the official implementation using the shared reference selections. DINOv2 ViT-S/14 stays frozen, reference patch features form a memory bank, and a test image is scored by the mean of its highest 1% nearest-neighbor distances. The [vendored code](vendor/AnomalyDINO) is unmodified apart from the coreset helper.
+
+### Setup
+
+**Create a Python 3.11 environment.** The shared `.venv` targets Python 3.14, where neither `faiss` nor the CUDA PyTorch build has a wheel. Install Python 3.11 first if `py -3.11` is not available (`winget install Python.Python.3.11`).
+
+```sh
+py -3.11 -m venv .venv-anomalydino
+.venv-anomalydino\Scripts\activate
+```
+
+On Linux use `python3.11 -m venv .venv-anomalydino` and then `source .venv-anomalydino/bin/activate`.
+
+**Install the official code and its requirements.**
+
+```sh
+git clone https://github.com/dammsi/AnomalyDINO.git vendor/AnomalyDINO
+```
+
+`faiss-gpu-cu12` has no Windows wheel. On Windows, replace that line in `vendor/AnomalyDINO/requirements.txt`:
+
+```
+faiss-gpu-cu12 # GPU similarity search (CUDA 12, Python 3.10-3.13), or faiss-cpu (use --faiss_on_cpu)
+```
+
+with:
+
+```
+faiss-cpu
+```
+
+On Linux leave the file unchanged. The requirements do not pin PyTorch, so install the CUDA build first for GPU inference, then the rest:
+
+```sh
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+pip install -r vendor/AnomalyDINO/requirements.txt
+```
+
+Upstream falls back to CPU search with `--faiss_on_cpu` and this pipeline always searches on CPU, so `faiss-cpu` is the right choice on Windows. The requirements pin `opencv-python==4.11.0.86`; keep that pin, because OpenCV 5 changes the rotation interpolation, so the eight rotated reference views no longer match upstream.
+
+**Download the backbone weights.** Place the official DINOv2 ViT-S/14 checkpoint at `checkpoints/dinov2_vits14_pretrain.pth` (about 84 MB):
+
+```
+https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth
+```
+
+`project2.anomalydino` builds the architecture with `timm` and loads this checkpoint directly, so a run needs no download.
+
+### Pilot run
+
+Evaluate a pilot against a matching manifest. The full 72-run manifest would expect the other 71 runs and fail.
+
+```sh
+python -m project2.anomalydino --manifest experiments/visa_references.json \
+  --categories capsules --shots 1 --seeds 0 --output outputs/anomalydino
+python -m project2.manifest --categories capsules --shots 1 --seeds 0 \
+  --output outputs/pilot.json
+python -m project2.evaluate --manifest outputs/pilot.json \
+  --predictions outputs/anomalydino --output outputs/anomalydino/metrics.json
+```
+
+For capsules, 1-shot, seed 0 this gives image AUROC **0.9800** and pixel AUROC **0.9357**, against 0.5552 and 0.7121 for the template baseline. The run stores the reference list, the 20 calibration scores, the 95th percentile threshold, the memory-bank time, the mean inference time, and the peak GPU memory in `predictions.json`. On a GeForce MX450 the bank holds 6630 vectors for 1-shot, builds in 2.3 s, and scores one image in about 226 ms.
+
+### Full evaluation
+
+```sh
+python -m project2.anomalydino --manifest experiments/visa_references.json \
+  --output outputs/anomalydino
+python -m project2.evaluate --manifest experiments/visa_references.json \
+  --predictions outputs/anomalydino --output outputs/anomalydino/metrics.json
+```
+
+All 72 runs take roughly 50 minutes on the MX450 and write about 130 MB of maps. Finished runs are skipped unless `--overwrite` is given, so an interrupted sweep can resume.
+
+Pixel AUROC is not directly comparable with the AnomalyDINO paper. Upstream scores segmentation on a full-resolution map smoothed with a Gaussian of sigma 4, while this pipeline stores the raw patch grid, which is exactly what upstream's own `.npy` files hold and what the shared evaluator resizes. Image AUROC is unaffected by that difference.
+
+### Compressed feature bank
+
+`--keep-ratio` replaces the full bank with a greedy k-center coreset of the normal patch features. The backbone, preprocessing, scoring, and calibration stay fixed, so the ablation isolates bank size. Write each ratio to its own prediction root.
+
+```sh
+python -m project2.anomalydino --manifest experiments/visa_references.json \
+  --keep-ratio 0.25 --output outputs/compressed25
+python -m project2.evaluate --manifest experiments/visa_references.json \
+  --predictions outputs/compressed25 --output outputs/compressed25/metrics.json
+```
+
+`predictions.json` records `bank_size` and `full_bank_size` for each run. Retention ratios compose when repeated in one call, but a separate root per ratio keeps the evaluator and the comparison script simple.
+
+### Single-image inference
+
+The demo renderer already reads an exported run, so no separate entry point is needed. AnomalyDINO distances are cosine distances around 0.1–0.5, not template 0–255 differences, so pass a fixed `--heatmap-max` near the top of the observed range.
+
+```sh
+python -m project2.demo --category capsules --shots 1 --seed 0 \
+  --predictions outputs/anomalydino --method AnomalyDINO \
+  --images capsules/test/bad/092.JPG capsules/test/good/010.JPG \
+  --heatmap-max 0.5 --video outputs/demo/anomalydino.mp4
+```
+
 ## Prediction format
 
 The shared evaluator accepts any method with the following outputs under its prediction root. A run for capsules, 1-shot, seed 0 uses `shot-1/seed-0/capsules/`.

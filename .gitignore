@@ -1,5 +1,6 @@
 # Python and editor files
 .venv/
+.venv*/
 venv/
 __pycache__/
 *.py[cod]
@@ -20,3 +21,4 @@ __pycache__/
 *.ckpt
 *.safetensors
 *.zip
+/vendor/
