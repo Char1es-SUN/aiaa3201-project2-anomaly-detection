@@ -132,8 +132,8 @@ def build_index(model, reference_paths, masking, rotation, keep_ratio, seed):
         # views, which is what makes a single reference usable in 1-shot.
         views = augment_image(image) if rotation else [image]
         for view in views:
-            features, _, mask = masked_features(model, view, masking)
-            banks.append(features[mask].astype(np.float32))
+            features = masked_features(model, view, False)[0]         # ref: no masking (official default)
+            banks.append(features.astype(np.float32))
     features = np.concatenate(banks, axis=0).astype(np.float32)
 
     full_size = int(features.shape[0])
