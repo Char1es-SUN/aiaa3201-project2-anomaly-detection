@@ -120,7 +120,8 @@ def masked_features(model, image, masking):
     return features, grid_size, np.asarray(mask, dtype=bool)
 
 
-def build_index(model, reference_paths, masking, rotation, keep_ratio, seed):
+def build_index(model, reference_paths, masking, rotation, keep_ratio, seed,
+                measurements=None, search_backend="cpu"):
     import faiss
 
     sample_coreset = load_coreset()
@@ -132,23 +133,34 @@ def build_index(model, reference_paths, masking, rotation, keep_ratio, seed):
         # views, which is what makes a single reference usable in 1-shot.
         views = augment_image(image) if rotation else [image]
         for view in views:
-            features, _, mask = masked_features(model, view, masking)
+            # Upstream masks test patches by default and keeps all reference patches.
+            features, _, mask = masked_features(model, view, False)
             banks.append(features[mask].astype(np.float32))
     features = np.concatenate(banks, axis=0).astype(np.float32)
 
     full_size = int(features.shape[0])
+    coreset_start = _now()
     if keep_ratio is not None:
-        features = sample_coreset(features, (keep_ratio,), seed=seed)
+        features = sample_coreset(features, (keep_ratio,), seed=seed,
+                                  device=str(model.device))
+    coreset_ms = 1000 * (_now() - coreset_start)
+    if measurements is not None:
+        measurements["selection_ms"] = coreset_ms
     if features.shape[0] == 0:
         raise ValueError("The compressed feature bank is empty")
 
     faiss.normalize_L2(features)
-    index = faiss.IndexFlatL2(features.shape[1])
+    if search_backend == "cuda":
+        resources = faiss.StandardGpuResources()
+        resources.setTempMemory(256 * 1024 ** 2)
+        index = faiss.GpuIndexFlatL2(resources, features.shape[1])
+    else:
+        index = faiss.IndexFlatL2(features.shape[1])
     index.add(features)
     return index, int(features.shape[0]), full_size
 
 
-def score_one(model, index, image_path, masking, mean_top1p):
+def score_one(model, index, image_path, masking, mean_top1p, measurements=None):
     """Raw patch-grid distances for one test image plus its image-level score."""
     import faiss
 
@@ -156,7 +168,10 @@ def score_one(model, index, image_path, masking, mean_top1p):
     features, grid_size, mask = masked_features(model, image, masking)
     queries = np.ascontiguousarray(features[mask].astype(np.float32))
     faiss.normalize_L2(queries)
+    search_start = _now()
     distances, _ = index.search(queries, k=1)
+    if measurements is not None:
+        measurements.append(1000 * (_now() - search_start))
     # Dividing the squared L2 distance of unit vectors by two gives the
     # cosine distance, matching upstream `knn_metric="L2_normalized"`.
     distances = distances[:, 0] / 2
@@ -175,6 +190,7 @@ def run(model, root, reference_ids, calibration_ids, test_ids, output, options):
     if use_cuda:
         torch.cuda.synchronize()
     bank_start = _now()
+    bank_measurements = {}
     index, bank_size, full_bank_size = build_index(
         model,
         [root / image_id for image_id in reference_ids],
@@ -182,6 +198,8 @@ def run(model, root, reference_ids, calibration_ids, test_ids, output, options):
         options.rotation,
         options.keep_ratio,
         options.seed,
+        bank_measurements,
+        getattr(options, "search_backend", "cpu"),
     )
     if use_cuda:
         torch.cuda.synchronize()
@@ -204,9 +222,11 @@ def run(model, root, reference_ids, calibration_ids, test_ids, output, options):
     scores = {}
     elapsed = 0.0
     peak_gpu_memory_mib = 0
+    search_times = []
     for image_id in test_ids:
         image_start = _now()
-        score, anomaly_map = score_one(model, index, root / image_id, options.masking, mean_top1p)
+        score, anomaly_map = score_one(model, index, root / image_id, options.masking,
+                                       mean_top1p, search_times)
         if use_cuda:
             torch.cuda.synchronize()
         elapsed += _now() - image_start
@@ -229,14 +249,20 @@ def run(model, root, reference_ids, calibration_ids, test_ids, output, options):
         "method": "AnomalyDINO",
         "model": MODEL_NAME,
         "resolution": RESOLUTION,
-        "preprocess": {"masking": options.masking, "rotation": options.rotation,
+        "preprocess": {"masking": options.masking, "reference_masking": False,
+                       "rotation": options.rotation,
                        "knn_metric": "L2_normalized", "k_neighbors": 1},
         "coreset": {"keep_ratio": options.keep_ratio, "bank_size": bank_size,
-                    "full_bank_size": full_bank_size},
+                    "full_bank_size": full_bank_size,
+                    "selection_ms": bank_measurements["selection_ms"],
+                    "device": str(model.device)},
         "mean_inference_ms": 1000 * elapsed / len(scores),
+        "mean_search_ms": float(np.mean(search_times)),
+        "feature_bank_mib": bank_size * index.d * 4 / (1024 ** 2),
         "memory_bank_ms": bank_ms,
         "peak_gpu_memory_mib": peak_gpu_memory_mib,
         "device": options.device,
+        "search_backend": getattr(options, "search_backend", "cpu"),
     })
 
 
