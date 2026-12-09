@@ -52,7 +52,8 @@ def pixel_auroc(root, output, image_ids):
     negative_count = 0
     for image_id in image_ids:
         mask = read_mask(root, image_id)
-        negative_scores = read_anomaly_map(output, image_id, mask.shape)[~mask]
+        # Sorted queries improve binary-search locality without changing pair counts.
+        negative_scores = np.sort(read_anomaly_map(output, image_id, mask.shape)[~mask])
         lower = np.searchsorted(positives, negative_scores, side="left")
         upper = np.searchsorted(positives, negative_scores, side="right")
         wins += int(np.sum(positives.size - upper))

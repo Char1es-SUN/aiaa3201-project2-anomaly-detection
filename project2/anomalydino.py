@@ -24,9 +24,6 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_WEIGHTS = PROJECT_ROOT / "checkpoints" / "dinov2_vits14_pretrain.pth"
 TIMM_MODEL = "vit_small_patch14_dinov2"
 
-# faiss GPU contexts must outlive the index; keyed by device id.
-_FAISS_GPU_RESOURCES = {}
-
 
 def add_vendor_path():
     """Import the vendored official AnomalyDINO implementation."""
@@ -123,49 +120,8 @@ def masked_features(model, image, masking):
     return features, grid_size, np.asarray(mask, dtype=bool)
 
 
-def limit_cpu_threads(num_threads, faiss_threads=0):
-    """Cap the CPU thread pools each library starts by default.
-
-    Every library picks one thread per core, so on a shared machine the pools
-    spend more time synchronising than computing. Upstream exposes the same
-    knob as `--num_threads` (vendor `src/utils.limit_cpu_threads`).
-    """
-    if num_threads is None or num_threads <= 0:
-        return
-    import cv2
-    import faiss
-    import torch
-
-    try:
-        from threadpoolctl import threadpool_limits
-    except ImportError:
-        pass
-    else:
-        threadpool_limits(num_threads)      # BLAS + OpenMP pools (NumPy, SciPy, sklearn)
-    torch.set_num_threads(num_threads)
-    cv2.setNumThreads(num_threads)
-    # The exact search is the one step that keeps scaling with threads, so it
-    # can be given more than the rest of the pipeline.
-    faiss.omp_set_num_threads(faiss_threads or num_threads)
-
-
-def move_index_to_gpu(index, gpu_id=0):
-    """Copy a flat CPU index to the GPU (same exact search, just faster)."""
-    import faiss
-
-    if not hasattr(faiss, "StandardGpuResources"):
-        raise SystemExit(
-            "faiss-gpu is not importable in this environment. Install faiss-gpu-cu12 "
-            "or drop --faiss-gpu to keep the CPU search.")
-    if faiss.get_num_gpus() <= 0:
-        raise SystemExit("--faiss-gpu was given, but faiss sees no CUDA device.")
-    resources = faiss.StandardGpuResources()
-    _FAISS_GPU_RESOURCES[gpu_id] = resources     # keep the context alive
-    return faiss.index_cpu_to_gpu(resources, gpu_id, index)
-
-
 def build_index(model, reference_paths, masking, rotation, keep_ratio, seed,
-                faiss_gpu=False, gpu_id=0):
+                measurements=None, search_backend="cpu"):
     import faiss
 
     sample_coreset = load_coreset()
@@ -177,25 +133,34 @@ def build_index(model, reference_paths, masking, rotation, keep_ratio, seed,
         # views, which is what makes a single reference usable in 1-shot.
         views = augment_image(image) if rotation else [image]
         for view in views:
-            features = masked_features(model, view, False)[0]         # ref: no masking (official default)
+            # Keep every reference patch, as in the upstream default.
+            features, _, _ = masked_features(model, view, False)
             banks.append(features.astype(np.float32))
     features = np.concatenate(banks, axis=0).astype(np.float32)
 
     full_size = int(features.shape[0])
+    coreset_start = _now()
     if keep_ratio is not None:
-        features = sample_coreset(features, (keep_ratio,), seed=seed)
+        features = sample_coreset(features, (keep_ratio,), seed=seed,
+                                  device=str(model.device))
+    coreset_ms = 1000 * (_now() - coreset_start)
+    if measurements is not None:
+        measurements["selection_ms"] = coreset_ms
     if features.shape[0] == 0:
         raise ValueError("The compressed feature bank is empty")
 
     faiss.normalize_L2(features)
-    index = faiss.IndexFlatL2(features.shape[1])
+    if search_backend == "cuda":
+        resources = faiss.StandardGpuResources()
+        resources.setTempMemory(256 * 1024 ** 2)
+        index = faiss.GpuIndexFlatL2(resources, features.shape[1])
+    else:
+        index = faiss.IndexFlatL2(features.shape[1])
     index.add(features)
-    if faiss_gpu:
-        index = move_index_to_gpu(index, gpu_id)
     return index, int(features.shape[0]), full_size
 
 
-def score_one(model, index, image_path, masking, mean_top1p):
+def score_one(model, index, image_path, masking, mean_top1p, measurements=None):
     """Raw patch-grid distances for one test image plus its image-level score."""
     import faiss
 
@@ -203,7 +168,10 @@ def score_one(model, index, image_path, masking, mean_top1p):
     features, grid_size, mask = masked_features(model, image, masking)
     queries = np.ascontiguousarray(features[mask].astype(np.float32))
     faiss.normalize_L2(queries)
+    search_start = _now()
     distances, _ = index.search(queries, k=1)
+    if measurements is not None:
+        measurements.append(1000 * (_now() - search_start))
     # Dividing the squared L2 distance of unit vectors by two gives the
     # cosine distance, matching upstream `knn_metric="L2_normalized"`.
     distances = distances[:, 0] / 2
@@ -222,6 +190,7 @@ def run(model, root, reference_ids, calibration_ids, test_ids, output, options):
     if use_cuda:
         torch.cuda.synchronize()
     bank_start = _now()
+    bank_measurements = {}
     index, bank_size, full_bank_size = build_index(
         model,
         [root / image_id for image_id in reference_ids],
@@ -229,8 +198,8 @@ def run(model, root, reference_ids, calibration_ids, test_ids, output, options):
         options.rotation,
         options.keep_ratio,
         options.seed,
-        faiss_gpu=getattr(options, "faiss_gpu", False),
-        gpu_id=getattr(options, "faiss_gpu_id", 0),
+        bank_measurements,
+        getattr(options, "search_backend", "cpu"),
     )
     if use_cuda:
         torch.cuda.synchronize()
@@ -253,9 +222,11 @@ def run(model, root, reference_ids, calibration_ids, test_ids, output, options):
     scores = {}
     elapsed = 0.0
     peak_gpu_memory_mib = 0
+    search_times = []
     for image_id in test_ids:
         image_start = _now()
-        score, anomaly_map = score_one(model, index, root / image_id, options.masking, mean_top1p)
+        score, anomaly_map = score_one(model, index, root / image_id, options.masking,
+                                       mean_top1p, search_times)
         if use_cuda:
             torch.cuda.synchronize()
         elapsed += _now() - image_start
@@ -278,19 +249,20 @@ def run(model, root, reference_ids, calibration_ids, test_ids, output, options):
         "method": "AnomalyDINO",
         "model": MODEL_NAME,
         "resolution": RESOLUTION,
-        "preprocess": {"masking": options.masking, "rotation": options.rotation,
+        "preprocess": {"masking": options.masking, "reference_masking": False,
+                       "rotation": options.rotation,
                        "knn_metric": "L2_normalized", "k_neighbors": 1},
         "coreset": {"keep_ratio": options.keep_ratio, "bank_size": bank_size,
-                    "full_bank_size": full_bank_size},
+                    "full_bank_size": full_bank_size,
+                    "selection_ms": bank_measurements["selection_ms"],
+                    "device": str(model.device)},
         "mean_inference_ms": 1000 * elapsed / len(scores),
+        "mean_search_ms": float(np.mean(search_times)),
+        "feature_bank_mib": bank_size * index.d * 4 / (1024 ** 2),
         "memory_bank_ms": bank_ms,
         "peak_gpu_memory_mib": peak_gpu_memory_mib,
         "device": options.device,
-        "search": {"index": "FlatL2",
-                   "device": "gpu" if getattr(options, "faiss_gpu", False) else "cpu",
-                   "cpu_threads": getattr(options, "num_threads", 0),
-                   "faiss_threads": (getattr(options, "faiss_threads", 0)
-                                     or getattr(options, "num_threads", 0))},
+        "search_backend": getattr(options, "search_backend", "cpu"),
     })
 
 
@@ -323,18 +295,7 @@ def main():
     parser.add_argument("--seeds", nargs="+", help="Limit to these seeds.")
     parser.add_argument("--device", default="cuda:0" if _cuda_available() else "cpu")
     parser.add_argument("--faiss-on-cpu", action=argparse.BooleanOptionalAction, default=True,
-                        help="Kept for parity with upstream; use --faiss-gpu for GPU search.")
-    parser.add_argument("--num-threads", type=int, default=4,
-                        help="CPU threads per library for preprocessing, forward and masking "
-                             "(0 = one per core, which is much slower on a shared machine).")
-    parser.add_argument("--faiss-threads", type=int, default=0,
-                        help="CPU threads for the exact search when --faiss-gpu is off "
-                             "(0 = same as --num-threads).")
-    parser.add_argument("--faiss-gpu", action="store_true",
-                        help="Run the exact nearest-neighbour search on the GPU via faiss-gpu. "
-                             "Scores are unchanged; the reported search time becomes GPU time.")
-    parser.add_argument("--faiss-gpu-id", type=int, default=0,
-                        help="CUDA device used by faiss-gpu (default 0).")
+                        help="Kept for parity with upstream; faiss CPU is always used here.")
     parser.add_argument("--no-masking", action="store_true",
                         help="Disable background masking (upstream agnostic enables it for VisA).")
     parser.add_argument("--no-rotation", action="store_true",
@@ -349,12 +310,6 @@ def main():
 
     if args.keep_ratio is not None and not 0 < args.keep_ratio <= 1:
         parser.error(f"--keep-ratio must be in (0, 1], got {args.keep_ratio}")
-
-    limit_cpu_threads(args.num_threads, args.faiss_threads)
-    search_label = (f"gpu:{args.faiss_gpu_id}" if args.faiss_gpu
-                    else f"cpu/{args.faiss_threads or args.num_threads} threads")
-    print(f"device={args.device}  cpu_threads={args.num_threads}  search={search_label}",
-          flush=True)
 
     manifest = read_json(args.manifest)
     categories = args.categories or list(manifest)
@@ -381,10 +336,6 @@ def main():
                 keep_ratio=args.keep_ratio,
                 seed=int(seed),
                 warmup=max(0, args.warmup),
-                num_threads=args.num_threads,
-                faiss_threads=args.faiss_threads,
-                faiss_gpu=args.faiss_gpu,
-                faiss_gpu_id=args.faiss_gpu_id,
             )
             label = "full" if args.keep_ratio is None else f"keep {args.keep_ratio:g}"
             print(f"AnomalyDINO {category}, {shot}-shot, seed {seed}, bank {label}",

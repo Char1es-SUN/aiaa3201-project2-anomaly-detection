@@ -167,6 +167,62 @@ python -m project2.evaluate --manifest experiments/visa_references.json \
 
 `predictions.json` records `bank_size` and `full_bank_size` for each run. Retention ratios compose when repeated in one call, but a separate root per ratio keeps the evaluator and the comparison script simple.
 
+### Server sweep
+
+Run 25% and 50% retention on a CUDA machine with the prepared six-category
+split, backbone checkpoint, and upstream repository installed as above.
+The sweep uses `faiss-gpu-cu12` for exact GPU search by default. With
+`faiss-cpu` installed, pass `--search-backend cpu`.
+
+```sh
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 \
+python -m project2.sweep --output outputs/server --ratios 0.25 0.5
+```
+
+The sweep runs one GPU inference job at a time and evaluates completed runs
+with three CPU workers. Each method gets 72 configurations. It records
+calibration scores, reference filenames, feature-bank size, coreset selection
+time, nearest-neighbor search time, inference time, and inference GPU memory.
+Completed predictions and evaluations support resuming an interrupted sweep.
+Use `--skip-evaluation` to export predictions for the same evaluator on another
+machine. Keep the complete prediction directory structure when transferring.
+
+Reference images contribute all patches, matching the upstream default.
+Foreground masking applies to calibration and test images. On CUDA, greedy
+k-center selection uses full-dimensional squared L2 distances on the original
+features, followed by L2 normalization for cosine-distance retrieval. The CPU
+implementation remains available through `sample_coreset(..., device="cpu")`.
+The two backends can resolve numerical ties differently.
+
+Inference time includes decoding, feature extraction, foreground masking and
+FAISS search. Each result records its search backend. Timing comparisons
+require the same backend. Inference time excludes reference-bank construction and output writing.
+`peak_gpu_memory_mib` is the PyTorch allocator peak during inference.
+GPU FAISS allocations are outside that allocator. Feature-bank storage is
+reported separately as `feature_bank_mib`. Shared GPU and CPU load can affect timings.
+
+The [A6000 sweep summary](experiments/a6000_20261120_compression_summary.csv)
+contains all four shot counts for both retention ratios. Each ratio covers
+72 runs using the shared manifest. AUROC values average categories equally
+and report variation across the three reference selections in the
+[25% metrics](experiments/a6000_20261120_compress25_metrics.json) and
+[50% metrics](experiments/a6000_20261120_compress50_metrics.json).
+The [environment record](experiments/a6000_20261120_environment.json)
+includes package versions and source/checkpoint hashes.
+
+| References | 25% image AUROC | 25% pixel AUROC | 50% image AUROC | 50% pixel AUROC |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.9453 | 0.9755 | 0.9466 | 0.9764 |
+| 2 | 0.9538 | 0.9776 | 0.9539 | 0.9781 |
+| 4 | 0.9618 | 0.9796 | 0.9609 | 0.9799 |
+| 8 | 0.9668 | 0.9810 | 0.9670 | 0.9812 |
+
+Both runs use exact GPU FAISS search and CUDA greedy selection. The shared
+local evaluator computes pixel AUROC from the exported raw maps. Timing
+columns average category/run measurements at each shot count. At eight
+references, average feature-bank storage is 29.875 MiB for 25% retention
+and 59.75 MiB for 50% retention.
+
 ### Single-image inference
 
 The demo renderer already reads an exported run, so no separate entry point is needed. AnomalyDINO distances are cosine distances around 0.1–0.5, not template 0–255 differences, so pass a fixed `--heatmap-max` near the top of the observed range.
