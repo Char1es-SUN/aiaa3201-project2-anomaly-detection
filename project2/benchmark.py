@@ -20,6 +20,7 @@ from .anomalydino import (
     RESOLUTION,
     add_vendor_path,
     build_index,
+    limit_cpu_threads,
     load_model,
     load_score_function,
     read_rgb,
@@ -54,11 +55,11 @@ def measure_parts(model, index, image_path, masking, mean_top1p):
 
 
 def benchmark_ratio(model, root, references, images, ratio, masking, rotation, seed,
-                    warmup, mean_top1p):
+                    warmup, mean_top1p, faiss_gpu=False, gpu_id=0):
     start = time.perf_counter()
     index, bank_size, full_size = build_index(
         model, [root / image_id for image_id in references],
-        masking, rotation, ratio, seed)
+        masking, rotation, ratio, seed, faiss_gpu=faiss_gpu, gpu_id=gpu_id)
     import torch
 
     if torch.cuda.is_available():
@@ -104,6 +105,13 @@ def main():
     parser.add_argument("--shots", nargs="+", default=["1", "8"])
     parser.add_argument("--seed", default="0")
     parser.add_argument("--device", default="cuda:0")
+    parser.add_argument("--num-threads", type=int, default=4,
+                        help="CPU threads per library (0 = one per core).")
+    parser.add_argument("--faiss-threads", type=int, default=0,
+                        help="CPU threads for the search when --faiss-gpu is off.")
+    parser.add_argument("--faiss-gpu", action="store_true",
+                        help="Run the search on the GPU (timings then describe GPU search).")
+    parser.add_argument("--faiss-gpu-id", type=int, default=0)
     parser.add_argument("--weights", type=Path, default=DEFAULT_WEIGHTS)
     parser.add_argument("--images", type=int, default=80,
                         help="Test images per measurement, in dataset order.")
@@ -117,6 +125,7 @@ def main():
     manifest = read_json(args.manifest)
     if args.category not in manifest:
         parser.error(f"{args.category} is not in {args.manifest}")
+    limit_cpu_threads(args.num_threads, args.faiss_threads)
     add_vendor_path()
     split = manifest[args.category]
     images = test_image_ids(args.data_root, args.category)[:args.images]
@@ -132,7 +141,8 @@ def main():
                 result = benchmark_ratio(
                     model, args.data_root, references, images, ratio,
                     masking=True, rotation=True, seed=int(args.seed),
-                    warmup=args.warmup, mean_top1p=mean_top1p)
+                    warmup=args.warmup, mean_top1p=mean_top1p,
+                    faiss_gpu=args.faiss_gpu, gpu_id=args.faiss_gpu_id)
                 if best is None or result["total_ms"] < best["total_ms"]:
                     best = result
             best["shots"] = shot
