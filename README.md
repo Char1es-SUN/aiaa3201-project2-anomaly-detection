@@ -108,7 +108,7 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
 pip install -r vendor/AnomalyDINO/requirements.txt
 ```
 
-Upstream falls back to CPU search with `--faiss_on_cpu`, and `project2.anomalydino` searches on CPU unless `--faiss-gpu` is given, so `faiss-cpu` is the right choice on Windows. On Linux, `faiss-gpu-cu12` installs from the same requirements file and enables `--faiss-gpu`. The requirements pin `opencv-python==4.11.0.86`; keep that pin, because OpenCV 5 changes the rotation interpolation, so the eight rotated reference views no longer match upstream.
+Upstream falls back to CPU search with `--faiss_on_cpu`, and `project2.anomalydino` searches on the GPU whenever faiss-gpu is importable, so `faiss-cpu` is the right choice on Windows. On Linux, `faiss-gpu-cu12` installs from the same requirements file and enables `--search-backend cuda`. The requirements pin `opencv-python==4.11.0.86`; keep that pin, because OpenCV 5 changes the rotation interpolation, so the eight rotated reference views no longer match upstream.
 
 **Download the backbone weights.** Place the official DINOv2 ViT-S/14 checkpoint at `checkpoints/dinov2_vits14_pretrain.pth` (about 84 MB):
 
@@ -143,14 +143,14 @@ python -m project2.evaluate --manifest experiments/visa_references.json \
 
 All 72 runs take roughly 50 minutes on the MX450 and write about 130 MB of maps. Finished runs are skipped unless `--overwrite` is given, so an interrupted sweep can resume.
 
-On a shared server the default thread count matters more than the backbone. Every library starts one thread per core, so passes that take milliseconds spend their time synchronising. `--num-threads` (default 4, as upstream) caps the preprocessing, forward, and masking pools, and `--faiss-threads` sets the search separately because the exact search is the one step that keeps scaling with threads. The 8-shot bank searches 60–80k vectors per image, which costs close to a second per image on CPU alone, so `--faiss-gpu` is worth using when `faiss-gpu` is installed:
+On a shared server the default thread count matters more than the backbone. Every library starts one thread per core, so passes that take milliseconds spend their time synchronising. `--cpu-threads` (default 2) caps the preprocessing, forward, and masking pools, and `--faiss-threads` sets the CPU search separately because the exact search is the one step that keeps scaling with threads. The 8-shot bank searches 60–80k vectors per image, which costs close to a second per image on CPU alone, so the search defaults to the GPU whenever `faiss-gpu` is importable:
 
 ```sh
 python -m project2.anomalydino --manifest experiments/visa_references.json \
-  --num-threads 2 --faiss-gpu --output outputs/anomalydino
+  --cpu-threads 2 --search-backend cuda --output outputs/anomalydino
 ```
 
-The scores are unchanged, because the flat L2 search is exact either way. Only the `mean_inference_ms` and bank timings then describe GPU search; measure CPU search latency separately with `project2.benchmark` if the report needs it.
+`--search-backend cpu` forces the CPU search, and `--faiss-on-cpu` is kept as an alias for it. The scores are unchanged, because the flat L2 search is exact either way. Only `mean_inference_ms` and the bank timings then describe GPU search; measure CPU search latency separately with `project2.benchmark` if the report needs it, passing the same `--search-backend`.
 
 Pixel AUROC is not directly comparable with the AnomalyDINO paper. Upstream scores segmentation on a full-resolution map smoothed with a Gaussian of sigma 4, while this pipeline stores the raw patch grid, which is exactly what upstream's own `.npy` files hold and what the shared evaluator resizes. Image AUROC is unaffected by that difference.
 

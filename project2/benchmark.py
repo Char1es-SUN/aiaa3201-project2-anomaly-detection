@@ -24,6 +24,7 @@ from .anomalydino import (
     load_model,
     load_score_function,
     read_rgb,
+    resolve_search_backend,
 )
 from .data import DATA_ROOT, read_json, test_image_ids
 
@@ -55,11 +56,12 @@ def measure_parts(model, index, image_path, masking, mean_top1p):
 
 
 def benchmark_ratio(model, root, references, images, ratio, masking, rotation, seed,
-                    warmup, mean_top1p, faiss_gpu=False, gpu_id=0):
+                    warmup, mean_top1p, search_backend="cpu", gpu_id=0):
     start = time.perf_counter()
     index, bank_size, full_size = build_index(
         model, [root / image_id for image_id in references],
-        masking, rotation, ratio, seed, faiss_gpu=faiss_gpu, gpu_id=gpu_id)
+        masking, rotation, ratio, seed,
+        search_backend=search_backend, gpu_id=gpu_id)
     import torch
 
     if torch.cuda.is_available():
@@ -107,10 +109,12 @@ def main():
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--num-threads", type=int, default=4,
                         help="CPU threads per library (0 = one per core).")
+    parser.add_argument("--cpu-threads", type=int, default=None,
+                        help="Alias of --num-threads, kept in line with project2.anomalydino.")
     parser.add_argument("--faiss-threads", type=int, default=0,
-                        help="CPU threads for the search when --faiss-gpu is off.")
-    parser.add_argument("--faiss-gpu", action="store_true",
-                        help="Run the search on the GPU (timings then describe GPU search).")
+                        help="CPU threads for the search when --search-backend cpu.")
+    parser.add_argument("--search-backend", choices=("cpu", "cuda"), default=None,
+                        help="Where the search runs; default cuda when faiss-gpu is available.")
     parser.add_argument("--faiss-gpu-id", type=int, default=0)
     parser.add_argument("--weights", type=Path, default=DEFAULT_WEIGHTS)
     parser.add_argument("--images", type=int, default=80,
@@ -125,7 +129,8 @@ def main():
     manifest = read_json(args.manifest)
     if args.category not in manifest:
         parser.error(f"{args.category} is not in {args.manifest}")
-    limit_cpu_threads(args.num_threads, args.faiss_threads)
+    limit_cpu_threads(args.cpu_threads or args.num_threads, args.faiss_threads)
+    search_backend = resolve_search_backend(args.search_backend)
     add_vendor_path()
     split = manifest[args.category]
     images = test_image_ids(args.data_root, args.category)[:args.images]
@@ -142,7 +147,7 @@ def main():
                     model, args.data_root, references, images, ratio,
                     masking=True, rotation=True, seed=int(args.seed),
                     warmup=args.warmup, mean_top1p=mean_top1p,
-                    faiss_gpu=args.faiss_gpu, gpu_id=args.faiss_gpu_id)
+                    search_backend=search_backend, gpu_id=args.faiss_gpu_id)
                 if best is None or result["total_ms"] < best["total_ms"]:
                     best = result
             best["shots"] = shot
@@ -155,7 +160,8 @@ def main():
 
     write_outputs(args.output, rows)
     print(json.dumps({"resolution": RESOLUTION, "category": args.category,
-                      "images": len(images), "device": args.device}, indent=2))
+                      "images": len(images), "device": args.device,
+                      "search_backend": search_backend}, indent=2))
 
 
 if __name__ == "__main__":

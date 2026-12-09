@@ -24,6 +24,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_WEIGHTS = PROJECT_ROOT / "checkpoints" / "dinov2_vits14_pretrain.pth"
 TIMM_MODEL = "vit_small_patch14_dinov2"
 
+# faiss GPU contexts must outlive the index that uses them; keyed by device id.
+_FAISS_GPU_RESOURCES = {}
+
 
 def add_vendor_path():
     """Import the vendored official AnomalyDINO implementation."""
@@ -111,6 +114,49 @@ def read_rgb(path):
     return cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
 
+def _faiss_gpu_available():
+    try:
+        import faiss
+    except ImportError:
+        return False
+    return hasattr(faiss, "StandardGpuResources") and faiss.get_num_gpus() > 0
+
+
+def resolve_search_backend(requested):
+    """Concrete "cpu"/"cuda"; None means cuda when faiss sees a GPU."""
+    if requested in ("cpu", "cuda"):
+        return requested
+    return "cuda" if _faiss_gpu_available() else "cpu"
+
+
+def limit_cpu_threads(cpu_threads, faiss_threads=0):
+    """Cap the CPU thread pools each library starts by default.
+
+    Every library picks one thread per core unless told otherwise, and the
+    per-image work here is small enough that the pools spend their time
+    synchronising. `sweep.py` applies the same limits inline.
+    """
+    if not cpu_threads or cpu_threads <= 0:
+        return
+    import cv2
+    import faiss
+    import torch
+
+    try:
+        from threadpoolctl import threadpool_limits
+    except ImportError:
+        pass
+    else:
+        threadpool_limits(cpu_threads)      # BLAS + OpenMP pools (NumPy, SciPy, sklearn)
+    torch.set_num_threads(cpu_threads)
+    cv2.setNumThreads(cpu_threads)
+    # The exact search is the one step that keeps scaling with threads, so it
+    # can be given more than the rest of the pipeline.
+    faiss.omp_set_num_threads(faiss_threads or cpu_threads)
+    # Keep the GPU search numerically equal to the CPU one.
+    torch.backends.cuda.matmul.allow_tf32 = False
+
+
 def masked_features(model, image, masking):
     """Patch features and the foreground mask for one image."""
     tensor, grid_size = model.prepare_image(image)
@@ -121,7 +167,7 @@ def masked_features(model, image, masking):
 
 
 def build_index(model, reference_paths, masking, rotation, keep_ratio, seed,
-                measurements=None, search_backend="cpu"):
+                measurements=None, search_backend="cpu", gpu_id=0):
     import faiss
 
     sample_coreset = load_coreset()
@@ -151,9 +197,21 @@ def build_index(model, reference_paths, masking, rotation, keep_ratio, seed,
 
     faiss.normalize_L2(features)
     if search_backend == "cuda":
+        if not hasattr(faiss, "StandardGpuResources"):
+            raise ValueError("search_backend='cuda' needs faiss-gpu, which is not importable")
+        if gpu_id >= faiss.get_num_gpus():
+            raise ValueError(f"faiss-gpu id {gpu_id} is not available "
+                             f"({faiss.get_num_gpus()} GPU(s) visible to faiss)")
         resources = faiss.StandardGpuResources()
         resources.setTempMemory(256 * 1024 ** 2)
-        index = faiss.GpuIndexFlatL2(resources, features.shape[1])
+        if hasattr(faiss, "GpuIndexFlatConfig"):
+            config = faiss.GpuIndexFlatConfig()
+            config.device = gpu_id
+            config.useFloat16 = False
+            index = faiss.GpuIndexFlatL2(resources, features.shape[1], config)
+        else:
+            index = faiss.GpuIndexFlatL2(resources, features.shape[1])
+        _FAISS_GPU_RESOURCES[gpu_id] = resources   # keep the context alive
     else:
         index = faiss.IndexFlatL2(features.shape[1])
     index.add(features)
@@ -200,6 +258,7 @@ def run(model, root, reference_ids, calibration_ids, test_ids, output, options):
         options.seed,
         bank_measurements,
         getattr(options, "search_backend", "cpu"),
+        getattr(options, "faiss_gpu_id", 0),
     )
     if use_cuda:
         torch.cuda.synchronize()
@@ -294,8 +353,19 @@ def main():
     parser.add_argument("--shots", nargs="+", help="Limit to these shot counts.")
     parser.add_argument("--seeds", nargs="+", help="Limit to these seeds.")
     parser.add_argument("--device", default="cuda:0" if _cuda_available() else "cpu")
-    parser.add_argument("--faiss-on-cpu", action=argparse.BooleanOptionalAction, default=True,
-                        help="Kept for parity with upstream; faiss CPU is always used here.")
+    parser.add_argument("--search-backend", choices=("cpu", "cuda"), default=None,
+                        help="Where the exact kNN search runs. Default: cuda when faiss-gpu "
+                             "sees a GPU, otherwise cpu.")
+    parser.add_argument("--faiss-gpu-id", type=int, default=0,
+                        help="CUDA device used by the faiss search (default 0).")
+    parser.add_argument("--cpu-threads", type=int, default=2,
+                        help="CPU threads per library for preprocessing, forward and masking "
+                             "(0 = one per core, which is slower on a shared machine).")
+    parser.add_argument("--faiss-threads", type=int, default=0,
+                        help="CPU threads for the search when --search-backend cpu "
+                             "(0 = same as --cpu-threads).")
+    parser.add_argument("--faiss-on-cpu", action=argparse.BooleanOptionalAction, default=None,
+                        help="Deprecated alias: --faiss-on-cpu forces --search-backend cpu.")
     parser.add_argument("--no-masking", action="store_true",
                         help="Disable background masking (upstream agnostic enables it for VisA).")
     parser.add_argument("--no-rotation", action="store_true",
@@ -310,6 +380,18 @@ def main():
 
     if args.keep_ratio is not None and not 0 < args.keep_ratio <= 1:
         parser.error(f"--keep-ratio must be in (0, 1], got {args.keep_ratio}")
+
+    if args.faiss_on_cpu:
+        args.search_backend = "cpu"
+    if args.search_backend == "cuda" and not _faiss_gpu_available():
+        parser.error("--search-backend cuda needs faiss-gpu: faiss.StandardGpuResources is "
+                     "missing or no CUDA device is visible to faiss")
+    args.search_backend = resolve_search_backend(args.search_backend)
+    limit_cpu_threads(args.cpu_threads, args.faiss_threads)
+    search_label = (f"cuda:{args.faiss_gpu_id}" if args.search_backend == "cuda"
+                    else f"cpu/{args.faiss_threads or args.cpu_threads} threads")
+    print(f"device={args.device}  cpu_threads={args.cpu_threads}  search={search_label}",
+          flush=True)
 
     manifest = read_json(args.manifest)
     categories = args.categories or list(manifest)
@@ -336,6 +418,8 @@ def main():
                 keep_ratio=args.keep_ratio,
                 seed=int(seed),
                 warmup=max(0, args.warmup),
+                search_backend=args.search_backend,
+                faiss_gpu_id=args.faiss_gpu_id,
             )
             label = "full" if args.keep_ratio is None else f"keep {args.keep_ratio:g}"
             print(f"AnomalyDINO {category}, {shot}-shot, seed {seed}, bank {label}",
