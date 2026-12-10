@@ -1,0 +1,93 @@
+{
+  "source_archives_sha256": {
+    "anomalydino(1).tgz": "309791d92224c6ee316385d43b2cb46e362c750ac06effe19139392234091475",
+    "compressed10(1).tgz": "75e3d6130849a936daf8829a901a10920799a391cc02b0506c047d15f695c95b"
+  },
+  "manifest": "experiments/visa_references.json",
+  "checks": {
+    "anomalydino": {
+      "validated_configs": 72,
+      "validated_nonempty_maps": 11520,
+      "max_image_score_change_from_previous_archive": 3.2484531403698114e-07,
+      "mean_float32_bank_mib": {
+        "1": 14.9375,
+        "2": 29.875,
+        "4": 59.75,
+        "8": 119.5
+      },
+      "max_absolute_difference_from_archived_metrics": {
+        "image_auroc": 0.0,
+        "pixel_auroc": 2.4742566884228268e-09
+      },
+      "runtime_by_shot": {
+        "1": {
+          "mean_inference_ms": 79.88955312615467,
+          "mean_search_ms": 0.7619118996404318,
+          "max_torch_gpu_peak_mib": 121
+        },
+        "2": {
+          "mean_inference_ms": 89.70521426746726,
+          "mean_search_ms": 1.0408428954003655,
+          "max_torch_gpu_peak_mib": 121
+        },
+        "4": {
+          "mean_inference_ms": 86.00184435268467,
+          "mean_search_ms": 1.5173388728699475,
+          "max_torch_gpu_peak_mib": 121
+        },
+        "8": {
+          "mean_inference_ms": 88.30075798025872,
+          "mean_search_ms": 3.0521229947744697,
+          "max_torch_gpu_peak_mib": 121
+        }
+      },
+      "search_backend": "cuda",
+      "local_re_evaluation_runs": 72
+    },
+    "compressed10": {
+      "validated_configs": 72,
+      "validated_nonempty_maps": 11520,
+      "max_image_score_change_from_previous_archive": 0.0066808109933679805,
+      "mean_float32_bank_mib": {
+        "1": 1.493896484375,
+        "2": 2.98779296875,
+        "4": 5.974853515625,
+        "8": 11.94970703125
+      },
+      "max_absolute_difference_from_archived_metrics": {
+        "image_auroc": 0.0,
+        "pixel_auroc": 1.8350087005458704e-09
+      },
+      "runtime_by_shot": {
+        "1": {
+          "mean_inference_ms": 110.98395390285144,
+          "mean_search_ms": 0.733326782722509,
+          "max_torch_gpu_peak_mib": 121
+        },
+        "2": {
+          "mean_inference_ms": 101.67242375264996,
+          "mean_search_ms": 0.7044686507692354,
+          "max_torch_gpu_peak_mib": 121
+        },
+        "4": {
+          "mean_inference_ms": 96.67379575395628,
+          "mean_search_ms": 0.6719507163183557,
+          "max_torch_gpu_peak_mib": 121
+        },
+        "8": {
+          "mean_inference_ms": 109.32737344097674,
+          "mean_search_ms": 0.8407241118752777,
+          "max_torch_gpu_peak_mib": 121
+        }
+      },
+      "search_backend": "cuda",
+      "local_re_evaluation_runs": 72
+    }
+  },
+  "evaluation": {
+    "opencv": "5.0.0",
+    "numpy": "2.5.3",
+    "scikit_learn": "1.9.1"
+  },
+  "timing_note": "All rerun predictions record exact CUDA FAISS. The archives do not identify the GPU model or shared load. Report latency per sweep and verify the hardware before comparing it across sweeps. Peak CUDA memory in the predictions is PyTorch allocator memory."
+}

@@ -2,7 +2,7 @@
 
 AIAA 3201 · Project 2
 
-Given a few defect-free reference images per product, the system scores a test image, localizes suspected defects in a heatmap, and makes an OK/NG decision. This repository includes the shared reference selections, template baseline, evaluator, and baseline demo. The two AnomalyDINO methods are being integrated.
+Given a few defect-free reference images per product, the system scores a test image, localizes suspected defects in a heatmap, and makes an OK/NG decision. This repository includes the template baseline, full and compressed AnomalyDINO banks, shared VisA evaluation, and a demo.
 
 ## Methods
 
@@ -222,6 +222,41 @@ local evaluator computes pixel AUROC from the exported raw maps. Timing
 columns average category/run measurements at each shot count. At eight
 references, average feature-bank storage is 29.875 MiB for 25% retention
 and 59.75 MiB for 50% retention.
+
+### Combined VisA results
+
+The [comparison CSV](experiments/visa_comparison.csv) includes the template
+baseline, the full AnomalyDINO bank, and 10%, 25%, and 50% retention at
+1, 2, 4, and 8 shots. The AUROC columns give the mean and population standard
+deviation over three reference selections, with equal weight for each category.
+
+| Method, 8-shot | Image AUROC | Pixel AUROC | Mean float32 feature bank (MiB) |
+| --- | ---: | ---: | ---: |
+| Template difference | 0.6100 | 0.7787 | — |
+| AnomalyDINO (full) | 0.9664 | 0.9811 | 119.50 |
+| AnomalyDINO (10%) | 0.9671 | 0.9801 | 11.95 |
+| AnomalyDINO (25%) | 0.9668 | 0.9810 | 29.88 |
+| AnomalyDINO (50%) | 0.9670 | 0.9812 | 59.75 |
+
+At 8 shots, the 25% bank used 75% less feature storage than the full bank
+and its mean Image AUROC was within 0.0004. The 10% bank had lower mean
+Pixel AUROC than the full bank at all four shot counts.
+
+The [full-bank metrics](experiments/meixuan_20261210_anomalydino_metrics.json)
+and [10% metrics](experiments/meixuan_20261210_compressed10_metrics.json)
+were recomputed from the December 10 reruns. The archives supplied valid
+maps and image scores for all 144 configurations. The
+[validation record](experiments/meixuan_20261210_validation.json) records
+coverage, archive hashes, metric differences, and the recorded runtimes.
+All four AnomalyDINO configurations in this comparison used exact CUDA FAISS. The rerun archives
+record the CUDA device index. Comparing timing across sweeps requires
+verifying the GPU model and accounting for shared load.
+
+The five-case comparison shows inputs, annotations, and per-method decisions
+under the same 8-shot reference selection. The AnomalyDINO overlays share a
+display scale.
+
+![Five VisA cases with annotations, heatmaps, and OK/NG decisions](report/figures/compression-five-cases.png)
 
 ### Single-image inference
 
