@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VisA inspection &middot; interactive demo</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="pulse" aria-hidden="true"></span>
+      <div>
+        <h1>Few-shot visual inspection</h1>
+        <p>AIAA 3201 &middot; Project 2</p>
+      </div>
+    </div>
+    <div class="status" id="env" role="status">connecting</div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel">
+      <section class="field">
+        <h2>Method</h2>
+        <div class="segmented" id="methods" role="radiogroup" aria-label="Method"></div>
+        <p class="tiny method-note" id="method-note"></p>
+      </section>
+
+      <section class="field trio">
+        <label>Product<select id="category"></select></label>
+        <label>References<select id="shots"></select></label>
+        <label>Seed<select id="seed"></select></label>
+      </section>
+
+      <section class="field">
+        <h2>Product images <span class="count" id="samples-count"></span></h2>
+        <div class="samples" id="samples"></div>
+      </section>
+
+      <button id="run" class="primary" disabled>Inspect image</button>
+      <p class="tiny shortcut">Ctrl / Cmd + Enter to run</p>
+    </aside>
+
+    <section class="workspace">
+      <div class="stage" id="stage" style="--ratio: 4 / 3">
+        <div class="empty" id="empty">
+          <strong>No image yet</strong>
+          <p>Pick a product image on the left, then run inspection.</p>
+        </div>
+        <canvas id="view" aria-label="Input image with anomaly heatmap" hidden></canvas>
+        <span class="badge" id="mode-badge" hidden></span>
+        <div class="spinner" id="spinner" hidden><span></span></div>
+      </div>
+
+      <div class="under">
+        <label class="opacity">
+          Blend
+          <input type="range" id="opacity" min="0" max="100" value="60" />
+          <output id="opacity-value">Photo 40% · Heat 60%</output>
+        </label>
+        <p class="tiny" id="scale-note"></p>
+      </div>
+
+      <div class="result" id="result" data-state="idle">
+        <div class="score-block">
+          <span class="caption">Anomaly score</span>
+          <strong id="score">&mdash;</strong>
+          <span class="tiny" id="threshold">threshold &mdash;</span>
+        </div>
+        <div class="decision" id="decision" data-decision="none">&mdash;</div>
+        <dl class="facts">
+          <div><dt>Latency</dt><dd id="latency">&mdash;</dd></div>
+          <div><dt>Method</dt><dd id="method">&mdash;</dd></div>
+          <div><dt>Source</dt><dd id="source">&mdash;</dd></div>
+        </dl>
+        <p class="notes" id="notes"></p>
+      </div>
+
+      <p class="toast" id="toast" hidden role="alert"></p>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

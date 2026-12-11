@@ -295,6 +295,19 @@ The comparison command checks category, shot, and seed coverage. The inference r
 ## Demo
 
 The template demo accepts a new input image for a known product category. It displays the input, a heatmap overlay, the score, and the calibrated decision.
+### Interactive demo
+
+`demo/` is a local single-page UI: pick a product image and it shows the anomaly
+score, the OK/NG decision and the heatmap for the template baseline, AnomalyDINO
+or the compressed bank. All three run live on the selected image (AnomalyDINO
+needs the `.venv-anomalydino` environment; without it the UI falls back to the
+exported runs). See [demo/README.md](demo/README.md).
+
+```sh
+python -m demo.app --open
+```
+
+### Offline renderer
 
 ```sh
 python -m project2.demo --category capsules \
