@@ -3,7 +3,8 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var state = {
-    meta: null, method: null, imageId: null, busy: false, blend: 0.60, loadToken: 0
+    meta: null, method: null, imageId: null, busy: false, blend: 0.60,
+    loadToken: 0, selectionVersion: 0
   };
   var canvas = $("view");
   var ctx = canvas.getContext("2d");
@@ -199,6 +200,7 @@
     heatImage = new Image();
     $("mode-badge").hidden = true;
     clearResult();
+    clearFail();
     updateBlendLabel();
     if (baseImage.naturalWidth) { draw(); }
   }
@@ -225,6 +227,7 @@
   }
 
   function clearResult() {
+    state.selectionVersion++;
     $("result").dataset.state = "idle";
     $("score").textContent = "\u2014";
     $("threshold").textContent = "threshold \u2014";
@@ -245,6 +248,7 @@
     if (!state.imageId || state.busy) { return; }
     clearFail();
     setBusy(true);
+    var selectionVersion = state.selectionVersion;
     var payload = {
       method: state.method,
       category: $("category").value,
@@ -264,10 +268,10 @@
         return body.result;
       });
     }).then(function (result) {
-      showResult(result);
+      if (selectionVersion === state.selectionVersion) { showResult(result); }
     }).catch(function (error) {
-      fail(error.message);
-    }).then(function () {
+      if (selectionVersion === state.selectionVersion) { fail(error.message); }
+    }).finally(function () {
       setBusy(false);
     });
   }
@@ -318,6 +322,8 @@
       resetStage();
       if (state.meta) { loadSamples(); }
     });
+    $("shots").addEventListener("change", clearInspection);
+    $("seed").addEventListener("change", clearInspection);
     $("opacity").addEventListener("input", applyBlend);
     $("run").addEventListener("click", inspect);
     document.addEventListener("keydown", function (event) {

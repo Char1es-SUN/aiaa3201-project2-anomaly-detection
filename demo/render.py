@@ -37,7 +37,7 @@ def heatmap_data_url(anomaly_map: np.ndarray, size: tuple[int, int], display_max
     `display_max` is fixed per method, so one colour means one value across
     samples. It is a display choice only and never touches the score.
     """
-    height, width = size
+    width, height = size
     values = np.nan_to_num(np.asarray(anomaly_map, dtype=np.float32))
     values = cv2.resize(values, (width, height), interpolation=cv2.INTER_LINEAR)
     unit = np.clip(values / max(display_max, 1e-6), 0.0, 1.0)

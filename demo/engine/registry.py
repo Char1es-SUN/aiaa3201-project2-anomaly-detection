@@ -55,6 +55,7 @@ class Engines:
                 "label": spec["label"],
                 "short": spec["short"],
                 "unit": spec["unit"],
+                "displayMax": spec["display_max"],
                 "notes": spec["notes"],
                 "replay": replay_ok,
                 "live": live_ok,
